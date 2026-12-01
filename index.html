@@ -270,23 +270,6 @@
 
 <div class="toast" id="toast">Уведомление</div>
 
-<script>
-  const { ipcRenderer } = require('electron');
-  let gtaPath = localStorage.getItem('gtaPath') || '';
-  let allMods = [];
-
-  const MODS_JSON_URL = 'https://githubusercontent.com';
-
-  function winCtrl(action) { ipcRenderer.send('window-control', action); }
-
-  function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.innerText = msg;
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 3500);
-  }
-
-  async function initPath() {
-    if (!gtaPath) {
-      gtaPath = await ipcRenderer.invoke('auto-find-gta');
-
+<script src="renderer.js"></script>
+</body>
+</html>

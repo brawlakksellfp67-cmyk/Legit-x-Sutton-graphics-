@@ -1,1 +1,26 @@
+{
+  "name": "legit-sutton-graphics",
+  "version": "1.0.0",
+  "description": "Legit x Sutton Graphics - GTA 5 RP Mod Launcher",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.legitsutton.graphics",
+    "productName": "Legit x Sutton Graphics",
+    "win": {
+      "target": "portable"
+    }
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.10",
+    "axios": "^1.6.7"
+  },
+  "devDependencies": {
+    "electron": "^29.1.0",
+    "electron-builder": "^24.13.3"
+  }
+}
 

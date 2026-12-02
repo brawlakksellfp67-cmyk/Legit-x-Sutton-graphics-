@@ -51,6 +51,23 @@ app.whenReady().then(() => {
 }).catch(err => {
   writeLog('Ready error: ' + err.message);
 });
+ipcMain.handle('get-mods', async () => {
+  const urls = [
+    'https://githubusercontent.com',
+    'https://github.com'
+  ];
+  for (const url of urls) {
+    try {
+      const isApi = url.includes('://github.com');
+      const res = await axios.get(url + '?t=' + Date.now(), {
+        headers: isApi ? { 'Accept': 'application/vnd.github.v3.raw', 'User-Agent': 'LegitSuttonLauncher' } : { 'User-Agent': 'LegitSuttonLauncher' },
+        timeout: 8000
+      });
+      if (Array.isArray(res.data)) return { success: true, data: res.data };
+    } catch (e) {}
+  }
+  return { success: false };
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

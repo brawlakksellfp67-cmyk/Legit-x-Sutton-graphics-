@@ -1,8 +1,13 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const https = require('https');
+const dns = require('dns');
 const axios = require('axios');
 const AdmZip = require('adm-zip');
+
+dns.setServers(['1.1.1.1', '8.8.8.8']);
+const agent = new https.Agent({ rejectUnauthorized: false });
 
 app.disableHardwareAcceleration();
 
@@ -13,8 +18,6 @@ function writeLog(text) {
   } catch (e) {}
 }
 
-writeLog('Запуск процесса...');
-
 process.on('uncaughtException', (error) => {
   writeLog('CRASH: ' + (error.stack || error.message));
   dialog.showErrorBox('Ошибка запуска', error.stack || error.message);
@@ -23,7 +26,6 @@ process.on('uncaughtException', (error) => {
 let mainWindow;
 
 function createWindow() {
-  writeLog('Создание окна...');
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 760,
@@ -40,44 +42,27 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 
   mainWindow.once('ready-to-show', () => {
-    writeLog('Окно готово к показу!');
     mainWindow.show();
   });
 }
 
-app.whenReady().then(() => {
-  writeLog('App ready');
-  createWindow();
-}).catch(err => {
-  writeLog('Ready error: ' + err.message);
-});
-const https = require('https');
-const agent = new https.Agent({ rejectUnauthorized: false });
+app.whenReady().then(createWindow);
 
 ipcMain.handle('get-mods', async () => {
-  const urls = [
-    'https://github.com',
-    'https://githubusercontent.com'
-  ];
-  let lastError = 'Неизвестная ошибка';
-  for (const url of urls) {
-    try {
-      const isApi = url.includes('://github.com');
-      const res = await axios.get(url + '?t=' + Date.now(), {
-        httpsAgent: agent,
-        headers: isApi ? { 'Accept': 'application/vnd.github.v3.raw', 'User-Agent': 'LegitSuttonLauncher' } : { 'User-Agent': 'LegitSuttonLauncher' },
-        timeout: 10000
-      });
-      const parsed = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
-      if (Array.isArray(parsed)) return { success: true, data: parsed };
-      lastError = 'Неверный формат mods.json';
-    } catch (e) {
-      lastError = e.message;
-    }
+  try {
+    const res = await axios.get('https://github.com' + Date.now(), {
+      httpsAgent: agent,
+      headers: { 'User-Agent': 'LegitSuttonLauncher' },
+      timeout: 10000
+    });
+    const decoded = Buffer.from(res.data.content, 'base64').toString('utf8');
+    const parsed = JSON.parse(decoded);
+    if (Array.isArray(parsed)) return { success: true, data: parsed };
+    return { success: false, error: 'Неверный формат mods.json' };
+  } catch (e) {
+    return { success: false, error: e.message };
   }
-  return { success: false, error: lastError };
 });
-
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
@@ -94,7 +79,7 @@ ipcMain.handle('select-gta-path', async () => {
     properties: ['openDirectory'],
     title: 'Выберите корневую папку GTA 5 (где лежит GTA5.exe)'
   });
-  return result.canceled ? null : result.filePaths;
+  return result.canceled ? null : result.filePaths[0];
 });
 
 ipcMain.handle('auto-find-gta', () => {
@@ -122,6 +107,7 @@ ipcMain.handle('install-mod', async (event, { mod, gtaPath }) => {
     const response = await axios({
       url: mod.downloadUrl,
       method: 'GET',
+      httpsAgent: agent,
       responseType: 'arraybuffer',
       onDownloadProgress: (progressEvent) => {
         const percent = Math.round((progressEvent.loaded * 100) / (progressEvent.total || 10000000));
@@ -167,4 +153,3 @@ ipcMain.handle('restore-backup', async (event, { modId, gtaPath }) => {
     return { success: false, message: 'Ошибка отката: ' + err.message };
   }
 });
-

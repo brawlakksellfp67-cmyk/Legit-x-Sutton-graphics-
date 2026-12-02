@@ -51,23 +51,33 @@ app.whenReady().then(() => {
 }).catch(err => {
   writeLog('Ready error: ' + err.message);
 });
+const https = require('https');
+const agent = new https.Agent({ rejectUnauthorized: false });
+
 ipcMain.handle('get-mods', async () => {
   const urls = [
-    'https://githubusercontent.com',
-    'https://github.com'
+    'https://github.com',
+    'https://githubusercontent.com'
   ];
+  let lastError = 'Неизвестная ошибка';
   for (const url of urls) {
     try {
       const isApi = url.includes('://github.com');
       const res = await axios.get(url + '?t=' + Date.now(), {
+        httpsAgent: agent,
         headers: isApi ? { 'Accept': 'application/vnd.github.v3.raw', 'User-Agent': 'LegitSuttonLauncher' } : { 'User-Agent': 'LegitSuttonLauncher' },
-        timeout: 8000
+        timeout: 10000
       });
-      if (Array.isArray(res.data)) return { success: true, data: res.data };
-    } catch (e) {}
+      const parsed = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+      if (Array.isArray(parsed)) return { success: true, data: parsed };
+      lastError = 'Неверный формат mods.json';
+    } catch (e) {
+      lastError = e.message;
+    }
   }
-  return { success: false };
+  return { success: false, error: lastError };
 });
+
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

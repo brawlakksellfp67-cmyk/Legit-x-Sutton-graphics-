@@ -3,7 +3,11 @@ const { ipcRenderer } = require('electron');
 let gtaPath = localStorage.getItem('gtaPath') || '';
 let allMods = [];
 
-const MODS_JSON_URL = 'https://jsdelivr.net';
+const MODS_URLS = [
+  'https://github.com',
+  'https://githubusercontent.com',
+  'https://jsdelivr.net'
+];
 
 window.winCtrl = function(action) {
   ipcRenderer.send('window-control', action);
@@ -45,18 +49,24 @@ window.choosePath = async function() {
 };
 
 async function loadMods() {
-  try {
-    const res = await fetch(MODS_JSON_URL + '?t=' + Date.now());
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    if (Array.isArray(data) && data.length > 0) {
-      allMods = data;
-      renderMods(allMods);
-      return;
+  for (const url of MODS_URLS) {
+    try {
+      const isApi = url.includes('://github.com');
+      const res = await fetch(url + '?t=' + Date.now(), {
+        headers: isApi ? { 'Accept': 'application/vnd.github.v3.raw' } : {}
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        allMods = data;
+        renderMods(allMods);
+        return;
+      }
+    } catch (e) {
+      console.warn('Не подошел адрес:', url, e);
     }
-  } catch (e) {
-    showToast('Не удалось загрузить mods.json: ' + e.message);
   }
+  showToast('Ошибка сети: проверь доступ к GitHub или брандмауэр Windows');
 }
 
 function renderMods(list) {

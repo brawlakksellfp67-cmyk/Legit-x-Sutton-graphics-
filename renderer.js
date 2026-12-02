@@ -3,7 +3,8 @@ const { ipcRenderer } = require('electron');
 let gtaPath = localStorage.getItem('gtaPath') || '';
 let allMods = [];
 
-const MODS_JSON_URL = 'https://githubusercontent.com';
+const MODS_JSON_URL = 'https://jsdelivr.net';
+
 
 window.winCtrl = function(action) {
   ipcRenderer.send('window-control', action);

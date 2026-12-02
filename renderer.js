@@ -54,7 +54,8 @@ async function loadMods() {
     allMods = res.data;
     renderMods(allMods);
   } else {
-    showToast('Нет доступа к интернету или серверу модов');
+    showToast('Ошибка: ' + (res.error || 'нет связи'));
+
   }
 }
 

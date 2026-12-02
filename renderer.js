@@ -49,25 +49,15 @@ window.choosePath = async function() {
 };
 
 async function loadMods() {
-  for (const url of MODS_URLS) {
-    try {
-      const isApi = url.includes('://github.com');
-      const res = await fetch(url + '?t=' + Date.now(), {
-        headers: isApi ? { 'Accept': 'application/vnd.github.v3.raw' } : {}
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        allMods = data;
-        renderMods(allMods);
-        return;
-      }
-    } catch (e) {
-      console.warn('Не подошел адрес:', url, e);
-    }
+  const res = await ipcRenderer.invoke('get-mods');
+  if (res && res.success && res.data.length > 0) {
+    allMods = res.data;
+    renderMods(allMods);
+  } else {
+    showToast('Нет доступа к интернету или серверу модов');
   }
-  showToast('Ошибка сети: проверь доступ к GitHub или брандмауэр Windows');
 }
+
 
 function renderMods(list) {
   const container = document.getElementById('mods-container');

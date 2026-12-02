@@ -50,7 +50,8 @@ app.whenReady().then(createWindow);
 
 ipcMain.handle('get-mods', async () => {
   try {
-    const res = await axios.get('https://github.com' + Date.now(), {
+       const res = await axios.get('https://github.com' + Date.now(), {
+
       httpsAgent: agent,
       headers: { 'User-Agent': 'LegitSuttonLauncher' },
       timeout: 10000

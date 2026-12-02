@@ -50,7 +50,11 @@ app.whenReady().then(createWindow);
 
 ipcMain.handle('get-mods', async () => {
   try {
-       const res = await axios.get('https://github.com' + Date.now(), {
+    const u1 = 'https://github.com';
+    const u2 = 'brawlakksellfp67-cmyk/Legit-x-Sutton-graphics-/';
+    const u3 = 'contents/mods.json?t=' + Date.now();
+    const res = await axios.get(u1 + u2 + u3, {
+
 
       httpsAgent: agent,
       headers: { 'User-Agent': 'LegitSuttonLauncher' },
